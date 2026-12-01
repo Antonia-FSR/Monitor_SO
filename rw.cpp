@@ -282,10 +282,7 @@ int main(int argc, char* argv[]) {
                   << " evidencia=" << res.evidencia;
     }
 
-    /*
-    // NOTA PARA R10 / E1 / E2 (ControlAtomicoRW):
-    // Cuando agreguen `FallosAtomic obtener_fallos_totales() const;` en ControlAtomicoRW,
-    // descomentar este bloque para imprimir los fallos por causa:
+    // Imprime los fallos por causa: ocupado, esperando y CAS (R10, E1, E2)
     if (modo == "atomic") {
         auto* atom = dynamic_cast<ControlAtomicoRW*>(control.get());
         FallosAtomic fallos = atom->obtener_fallos_totales();
@@ -295,7 +292,6 @@ int main(int argc, char* argv[]) {
                   << " fallos_esperando=" << fallos.esperando
                   << " fallos_cas=" << fallos.cas;
     }
-    */
 
     std::cout << "\n";
     return correcto ? 0 : 1;
