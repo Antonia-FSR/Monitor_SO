@@ -73,3 +73,14 @@ void ControlAtomicoRW::salir_escritura()
 {
     estado.fetch_sub(ESC_ACTIVA);  // escritora activa = 0
 }
+
+FallosAtomic ControlAtomicoRW::obtener_fallos_totales() const
+{
+    FallosAtomic total;
+    for (const Ranura &r : fallos) {
+        total.ocupado   += r.f.ocupado;
+        total.esperando += r.f.esperando;
+        total.cas       += r.f.cas;
+    }
+    return total;
+}

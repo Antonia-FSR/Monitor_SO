@@ -2,6 +2,7 @@
 // Prioridad de escritores (R4) con una única palabra atomica y CAS.
 #pragma once
 #include "comun.h"
+#include <array>
 #include <atomic>
 #include <cstdint>
 
@@ -11,7 +12,12 @@ public:
     void salir_lectura() override;
     void entrar_escritura() override;
     void salir_escritura() override;
-    // TODO: forma de entregar FallosAtomic al main (acordar con integrante 1)
+
+    // Suma de los contadores locales de todas las hebras (R10),
+    // se llama despues de los '.join()', entonces, cada hebra escribe unicamente su
+    // propia ranura, y '.join()' establece la relacion happens-before
+    FallosAtomic obtener_fallos_totales() const;
+
 private:
     static_assert(std::atomic<std::uint64_t>::is_always_lock_free);
 
@@ -35,4 +41,10 @@ private:
     static constexpr std::uint64_t ESP_MASK   = 0xFFFFull << ESP_SHIFT;
 
     std::atomic<std::uint64_t> estado{0};
+
+    // Contadores locales por hebra (R10) los cuales estan indexados por 'id_hebra',
+    // 'alignas(64)' evita falso compartimiento entre hebras.
+    static constexpr int MAX_HEBRAS = 1000;  // L + E <= 1000
+    struct alignas(64) Ranura { FallosAtomic f; };
+    std::array<Ranura, MAX_HEBRAS> fallos{};
 };
