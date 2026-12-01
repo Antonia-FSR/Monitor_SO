@@ -38,3 +38,38 @@ void ControlAtomicoRW::salir_lectura()
 {
     estado.fetch_sub(1);  // lectoras activas--
 }
+
+// Escritora:
+// Condiciones de entrada: 
+//   - no hay escritora activa
+//   - no hay lectoras activas
+// El CAS descuenta una esperando y marca escritora activa, ademas,
+// se registra como esperando con fetch_add antes de reintentar,
+// desde ese instante ninguna lectora nueva puede entrar
+void ControlAtomicoRW::entrar_escritura()
+{
+    FallosAtomic *f = (id_hebra >= 0 && id_hebra < MAX_HEBRAS) ? &fallos[id_hebra].f : nullptr;
+    FallosAtomic basura;
+    if (!f) f = &basura;
+
+    estado.fetch_add(ESP_UNIT);  // esperando++
+
+    for (;;) {
+        std::uint64_t esperado = estado.load();
+        if ((esperado & ESC_ACTIVA) || (esperado & LECT_MASK) != 0) {
+            f->ocupado++;
+            std::this_thread::yield();
+            continue;
+        }
+        std::uint64_t nuevo = (esperado - ESP_UNIT) | ESC_ACTIVA;
+        if (estado.compare_exchange_weak(esperado, nuevo)) {
+            return;  // escritora admitida, entonces: esperando-- y escritora activa = 1
+        }
+        f->cas++;  // otra hebra cambio la palabra o hubo un fallo espurio en compare_exchange_weak
+    }
+}
+
+void ControlAtomicoRW::salir_escritura()
+{
+    estado.fetch_sub(ESC_ACTIVA);  // escritora activa = 0
+}
